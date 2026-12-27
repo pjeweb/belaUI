@@ -61,4 +61,4 @@ Before deployment on recoverable media, verify:
 4. Real probe RTT/MTU output and a reduced-MTU link, including the encoder's `-r` behavior.
 5. Narrow/touch UI behavior, sliders and new audio-device rules on the relevant hardware.
 
-Legacy Moblink integration remains a separate compatibility surface.
+Legacy Moblink integration has been removed in favor of installing the standalone [moblink-rust](https://github.com/datagutt/moblink-rust#use-on-belabox) service directly.
