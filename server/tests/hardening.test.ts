@@ -29,23 +29,7 @@ test("parseGsmOperatorsCache and getGsmOperatorName ignore inherited and invalid
 test("validateRemoteRelays handles malformed maps and prototype-chain keys safely", () => {
 	expect(validateRemoteRelays(null as never)).toBeUndefined();
 	const payload = JSON.parse(
-		JSON.stringify({
-			servers: {
-				primary: {
-					type: "srtla",
-					name: "Primary",
-					addr: "192.0.2.10",
-					port: 5000,
-				},
-				constructor: {
-					type: "other",
-				},
-			},
-			accounts: {
-				main: { name: "Main", ingest_key: "key-1" },
-				__proto__: { name: "Bad", ingest_key: "bad-key" },
-			},
-		}),
+		`{"servers":{"primary":{"type":"srtla","name":"Primary","addr":"192.0.2.10","port":5000},"__proto__":{"type":"srtla","name":"Bad","addr":"192.0.2.11","port":5000},"constructor":{"type":"srtla","name":"Bad","addr":"192.0.2.12","port":5000},"prototype":{"type":"srtla","name":"Bad","addr":"192.0.2.13","port":5000}},"accounts":{"main":{"name":"Main","ingest_key":"key-1"},"__proto__":{"name":"Bad","ingest_key":"bad-key"},"constructor":{"name":"Bad","ingest_key":"bad-key"},"prototype":{"name":"Bad","ingest_key":"bad-key"}}}`,
 	);
 	const validated = validateRemoteRelays(payload);
 	expect(validated).toBeDefined();

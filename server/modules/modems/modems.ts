@@ -45,7 +45,7 @@ import { getModem, type ModemConfig } from "./modems-state.ts";
 
 type ModemConfigMessage = {
 	config: {
-		device: number;
+		device: number | string;
 		roaming?: boolean;
 		autoconfig?: boolean;
 		apn?: unknown;
@@ -80,19 +80,29 @@ async function handleModemConfig(
 	_conn: WebSocket,
 	msg: ModemConfigMessage["config"],
 ) {
-	if (!msg.device) {
+	if (msg.device === undefined || msg.device === null || msg.device === "") {
 		logger.info("Ignoring modem config for unknown modem (no id)");
 		return;
 	}
+	const rawDevice = String(msg.device);
+	const deviceId = Number.parseInt(rawDevice, 10);
+	if (
+		!Number.isInteger(deviceId) ||
+		deviceId < 0 ||
+		String(deviceId) !== rawDevice
+	) {
+		logger.info("Ignoring modem config for invalid modem id");
+		return;
+	}
 
-	const modem = getModem(msg.device);
+	const modem = getModem(deviceId);
 	if (!modem) {
-		logger.info(`Ignoring modem config for unknown modem ${msg.device}`);
+		logger.info(`Ignoring modem config for unknown modem ${deviceId}`);
 		return;
 	}
 
 	if (!modem.config || !modem.config.conn) {
-		logger.info(`Ignoring modem config for unconfigured modem ${msg.device}`);
+		logger.info(`Ignoring modem config for unconfigured modem ${deviceId}`);
 		logger.debug("Modem config", modem.config);
 		return;
 	}
@@ -100,7 +110,7 @@ async function handleModemConfig(
 	const connUuid = modem.config.conn;
 	if (!connUuid) {
 		logger.info(
-			`Ignoring modem config for modem ${msg.device} with no connection UUID`,
+			`Ignoring modem config for modem ${deviceId} with no connection UUID`,
 		);
 		return;
 	}
@@ -115,7 +125,7 @@ async function handleModemConfig(
 		typeof msg.network !== "string" ||
 		typeof msg.network_type !== "string"
 	) {
-		logger.error(`Received invalid configuration for modem ${msg.device}`);
+		logger.error(`Received invalid configuration for modem ${deviceId}`);
 		logger.debug("Invalid configuration message", msg);
 		return;
 	}
@@ -129,7 +139,7 @@ async function handleModemConfig(
 		: undefined;
 	if (!networkType) {
 		logger.error(
-			`Received invalid network type ${msg.network_type} for modem ${msg.device}`,
+			`Received invalid network type ${msg.network_type} for modem ${deviceId}`,
 		);
 		return;
 	}
@@ -149,7 +159,7 @@ async function handleModemConfig(
 		!availableNetwork
 	) {
 		logger.warn(
-			`Received unavailable network ${msg.network} for modem ${msg.device}`,
+			`Received unavailable network ${msg.network} for modem ${deviceId}`,
 		);
 		return;
 	}
@@ -181,7 +191,7 @@ async function handleModemConfig(
 			nmConfigApplied = true;
 		} else {
 			logger.error(
-				`Failed to update NM connection ${modem.config.conn} for modem ${msg.device} to:`,
+				`Failed to update NM connection ${modem.config.conn} for modem ${deviceId} to:`,
 			);
 			logger.debug("Failed modem config update", updatedConfig);
 		}
@@ -209,7 +219,7 @@ async function handleModemConfig(
 
 			if (networkTypeChanged) {
 				const result = await mmSetNetworkTypes(
-					msg.device,
+					deviceId,
 					networkType.allowed,
 					networkType.preferred,
 				);
@@ -223,7 +233,7 @@ async function handleModemConfig(
 	}
 
 	// Send the updated settings to the clients
-	broadcastModems({ [msg.device]: true });
+	broadcastModems({ [deviceId]: true });
 }
 
 async function handleModemScan(
