@@ -138,8 +138,9 @@ async function handleModemConfig(
 		? modem.network_type.supported[msg.network_type]
 		: undefined;
 	if (!networkType) {
+		const safeNetworkType = msg.network_type.replace(/[\r\n]/g, "");
 		logger.error(
-			`Received invalid network type ${msg.network_type} for modem ${deviceId}`,
+			`Received invalid network type ${safeNetworkType} for modem ${deviceId}`,
 		);
 		return;
 	}
@@ -158,8 +159,9 @@ async function handleModemConfig(
 		msg.network !== modem.config.network &&
 		!availableNetwork
 	) {
+		const safeNetwork = msg.network.replace(/[\r\n]/g, "");
 		logger.warn(
-			`Received unavailable network ${msg.network} for modem ${deviceId}`,
+			`Received unavailable network ${safeNetwork} for modem ${deviceId}`,
 		);
 		return;
 	}
