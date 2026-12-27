@@ -20,6 +20,12 @@ import { getIsValidRelaySelection } from "../remote/remote-relays.ts";
 import { hideError } from "../ui/error-message.ts";
 import { ws } from "../ui/websocket.ts";
 import { getPipelines } from "./pipelines.ts";
+import {
+	addStreamidToHistory,
+	loadStreamidHistory,
+	renderStreamidHistory,
+	saveStreamidHistory,
+} from "./streamid-history.ts";
 
 let isStreaming = false;
 
@@ -74,10 +80,29 @@ function getConfig() {
 	return config;
 }
 
+let streamidHistory: Array<string> = [];
+
+function updateStreamidHistoryUi() {
+	const select = document.getElementById(
+		"srtStreamidHistory",
+	) as HTMLSelectElement | null;
+	if (select) renderStreamidHistory(select, streamidHistory);
+}
+
+function rememberStreamid(streamid: string) {
+	const updated = addStreamidToHistory(streamidHistory, streamid);
+	if (updated === streamidHistory) return;
+	streamidHistory = updated;
+	saveStreamidHistory(streamidHistory, window.localStorage);
+	updateStreamidHistoryUi();
+}
+
 async function start() {
 	hideError();
 
-	ws?.send(JSON.stringify({ start: getConfig() }));
+	const config = getConfig();
+	if (config.srt_streamid) rememberStreamid(config.srt_streamid);
+	ws?.send(JSON.stringify({ start: config }));
 }
 
 async function stop() {
@@ -120,6 +145,19 @@ export function updateButton({
 }
 
 export function initStreamingUi() {
+	streamidHistory = loadStreamidHistory(window.localStorage);
+	updateStreamidHistoryUi();
+	const streamidHistorySelect = document.getElementById("srtStreamidHistory");
+	streamidHistorySelect?.addEventListener("change", () => {
+		const select = streamidHistorySelect as HTMLSelectElement;
+		if (!select.value) return;
+		const input = document.getElementById(
+			"srtStreamid",
+		) as HTMLInputElement | null;
+		if (input) input.value = select.value;
+		select.value = "";
+	});
+
 	$("#autoStart").on("change", function () {
 		const checkbox = this as HTMLInputElement;
 		if (
