@@ -65,17 +65,26 @@ export type ValidateRemoteRelaysMessage = {
 	};
 };
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isSafeKey(key: string): boolean {
+	return key !== "__proto__" && key !== "constructor" && key !== "prototype";
+}
+
 export function validateRemoteRelays(
 	msg: ValidateRemoteRelaysMessage["relays"],
 ) {
 	try {
-		const out: RelayCache = {
-			servers: Object.create(null),
-			accounts: Object.create(null),
-		};
-		for (const r_id in msg.servers) {
+		if (!isPlainRecord(msg) || !isPlainRecord(msg.servers)) return undefined;
+
+		const servers = new Map<string, RelayCache["servers"][string]>();
+		const accounts = new Map<string, RelayCache["accounts"][string]>();
+		for (const r_id of Object.keys(msg.servers)) {
+			if (!isSafeKey(r_id)) continue;
 			const r = msg.servers[r_id];
-			if (!r) continue;
+			if (!isPlainRecord(r)) continue;
 
 			if (
 				r.type !== "srtla" ||
@@ -93,30 +102,50 @@ export function validateRemoteRelays(
 					: validatePortNo(r.bcrp_port as string);
 			if (r.bcrp_port !== undefined && !probePort) continue;
 
-			out.servers[r_id] = {
+			const entry: RelayCache["servers"][string] = {
 				type: r.type,
 				name: r.name,
 				addr: r.addr,
 				port: port,
 			};
-			if (r.default) out.servers[r_id].default = true;
-			if (probePort) out.servers[r_id].bcrp_port = probePort;
+			if (r.default) entry.default = true;
+			if (probePort) entry.bcrp_port = probePort;
+			servers.set(r_id, entry);
 		}
 
-		for (const a_id in msg.accounts) {
-			const a = msg.accounts[a_id];
-			if (!a || typeof a.name !== "string" || typeof a.ingest_key !== "string")
-				continue;
+		if (isPlainRecord(msg.accounts)) {
+			for (const a_id of Object.keys(msg.accounts)) {
+				if (!isSafeKey(a_id)) continue;
+				const a = msg.accounts[a_id];
+				if (
+					!isPlainRecord(a) ||
+					typeof a.name !== "string" ||
+					typeof a.ingest_key !== "string"
+				)
+					continue;
 
-			out.accounts[a_id] = { name: a.name, ingest_key: a.ingest_key };
-			if (a.disabled) out.accounts[a_id].disabled = true;
+				const entry: RelayCache["accounts"][string] = {
+					name: a.name,
+					ingest_key: a.ingest_key,
+				};
+				if (a.disabled) entry.disabled = true;
+				accounts.set(a_id, entry);
+			}
 		}
+
+		const out: RelayCache = {
+			servers: Object.assign(Object.create(null), Object.fromEntries(servers)),
+			accounts: Object.assign(
+				Object.create(null),
+				Object.fromEntries(accounts),
+			),
+		};
 
 		if (msg.bcrp_key !== undefined) {
 			if (typeof msg.bcrp_key !== "string") return;
 			out.bcrp_key = msg.bcrp_key;
 		}
-		if (Object.keys(out.servers).length < 1) return;
+		if (servers.size < 1) return;
 
 		return out;
 	} catch (err) {

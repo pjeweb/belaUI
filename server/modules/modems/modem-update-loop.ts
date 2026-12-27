@@ -169,6 +169,8 @@ function applyAutoconfigToModemConfig(
 export function sanitizeModemConfigForNetworkManager(config: ModemConfig) {
 	const autoConfig = Boolean(setup.has_gsm_autoconfig && config.autoconfig);
 
+	applyAutoconfigToModemConfig(config, autoConfig);
+
 	const fields: NetworkManagerConnectionModemConfig = {
 		"gsm.apn": config.apn || "", // FIXME: This should be the empty but bun currently drops empty arguments
 		"gsm.username": config.username || "", // FIXME: This should be the empty but bun currently drops empty arguments
@@ -179,9 +181,13 @@ export function sanitizeModemConfigForNetworkManager(config: ModemConfig) {
 		"gsm.auto-config": autoConfig ? "yes" : "no",
 	};
 
-	applyAutoconfigToModemConfig(config, autoConfig);
-
 	return fields;
+}
+
+export function needsNewModemConnection(
+	config: ModemConfig | undefined,
+): config is ModemConfig {
+	return Boolean(config && !config.conn);
 }
 
 async function addConnectionForModem(
@@ -242,7 +248,7 @@ async function registerModem(id: number) {
 			if (simInfo) {
 				config = await modemGetConfig(modemInfo, simInfo);
 
-				if (config) {
+				if (needsNewModemConnection(config)) {
 					await addConnectionForModem(modemInfo, simInfo, config);
 				}
 			}

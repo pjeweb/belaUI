@@ -18,19 +18,39 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return prototype === Object.prototype || prototype === null;
 }
 
-export function redactSecrets(value: unknown): unknown {
-	if (Array.isArray(value)) return value.map(redactSecrets);
-	if (!isPlainObject(value)) return value;
-
-	const copy: Record<string, unknown> = {};
-	for (const [key, entry] of Object.entries(value)) {
-		const redacted = isSensitiveKey(key) ? REDACTED : redactSecrets(entry);
-		Object.defineProperty(copy, key, {
-			value: redacted,
-			enumerable: true,
-			writable: true,
-			configurable: true,
-		});
+function redactValue(value: unknown, seen: WeakSet<object>): unknown {
+	if (Array.isArray(value)) {
+		if (seen.has(value)) return "[Circular]";
+		seen.add(value);
+		try {
+			return value.map((entry) => redactValue(entry, seen));
+		} finally {
+			seen.delete(value);
+		}
 	}
-	return copy;
+	if (!isPlainObject(value)) return value;
+	if (seen.has(value)) return "[Circular]";
+
+	seen.add(value);
+	try {
+		const copy: Record<string, unknown> = {};
+		for (const [key, entry] of Object.entries(value)) {
+			const redacted = isSensitiveKey(key)
+				? REDACTED
+				: redactValue(entry, seen);
+			Object.defineProperty(copy, key, {
+				value: redacted,
+				enumerable: true,
+				writable: true,
+				configurable: true,
+			});
+		}
+		return copy;
+	} finally {
+		seen.delete(value);
+	}
+}
+
+export function redactSecrets(value: unknown): unknown {
+	return redactValue(value, new WeakSet<object>());
 }

@@ -142,7 +142,7 @@ const accessTechToGen = {
 } as const;
 
 const isAccessTech = (tech: string): tech is keyof typeof accessTechToGen =>
-	tech in accessTechToGen;
+	Object.hasOwn(accessTechToGen, tech);
 
 export function mmConvertAccessTech(accessTechs?: Array<string>): string {
 	if (!accessTechs || accessTechs.length === 0) {

@@ -52,7 +52,10 @@ import { NETIF_ERR_DUPIPV4, NETIF_ERR_HOTSPOT } from "./interface-addresses.ts";
 
 export { NETIF_ERR_DUPIPV4, NETIF_ERR_HOTSPOT } from "./interface-addresses.ts";
 
-import { isIgnoredInterfaceName } from "./interface-filter.ts";
+import {
+	isIgnoredInterfaceName,
+	isWifiInterfaceName,
+} from "./interface-filter.ts";
 
 const interfaceState = new InterfaceState();
 
@@ -112,7 +115,7 @@ function updateNetif() {
 				const isRunning = flags.includes("RUNNING");
 
 				// update the list of WiFi devices
-				if (name?.match("^wlan")) {
+				if (isWifiInterfaceName(name)) {
 					const hwAddr = int.match(/ether ([0-9a-f:]+)/);
 					if (hwAddr?.[1]) {
 						wifiDeviceListAdd(name, hwAddr[1], isRunning ? inetAddr : null);
@@ -249,7 +252,7 @@ export function setNetifHotspot(int: NetworkInterface | undefined) {
 
 const isValidNetworkInterfaceErrorCode = (
 	e: number,
-): e is keyof typeof netIfErrors => e in netIfErrors;
+): e is keyof typeof netIfErrors => Object.hasOwn(netIfErrors, e);
 
 export function netIfGetErrorMsg(i: NetworkInterface) {
 	if (i.error === 0) return;
