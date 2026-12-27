@@ -16,8 +16,9 @@
 */
 
 /* SSH control */
-import { exec, spawnSync } from "node:child_process";
+import { exec, spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
+import fs from "node:fs";
 
 import type WebSocket from "ws";
 
@@ -65,13 +66,20 @@ function handleSshStatus(s: SshStatus) {
 function getSshUserHash(callback: (hash: string) => void) {
 	if (!setup.ssh_user) return;
 
-	const cmd = `grep "^${setup.ssh_user}:" /etc/shadow`;
-	exec(cmd, (err, stdout) => {
-		if (err === null && stdout.length) {
-			callback(stdout);
-		} else {
+	const prefix = `${setup.ssh_user}:`;
+	fs.readFile("/etc/shadow", "utf8", (err, contents) => {
+		if (err !== null) {
 			logger.error(
 				`Error getting the password hash for ${setup.ssh_user}: ${err}`,
+			);
+			return;
+		}
+		const line = contents.split("\n").find((entry) => entry.startsWith(prefix));
+		if (line) {
+			callback(`${line}\n`);
+		} else {
+			logger.error(
+				`Error getting the password hash for ${setup.ssh_user}: entry not found`,
 			);
 		}
 	});
@@ -131,18 +139,30 @@ export function resetSshPassword(conn: WebSocket) {
 		.toString("base64")
 		.replace(/[+/=]/g, "")
 		.substring(0, 20);
-	const cmd = `printf "${password}\n${password}" | passwd ${setup.ssh_user}`;
-	exec(cmd, (err) => {
-		if (err) {
-			notificationSend(
-				conn,
-				"ssh_pass_reset",
-				"error",
-				`Failed to reset the SSH password for ${setup.ssh_user}`,
-				10,
-			);
+	const child = spawn("passwd", [setup.ssh_user], {
+		stdio: ["pipe", "ignore", "pipe"],
+	});
+	let settled = false;
+	const onFailure = () => {
+		if (settled) return;
+		settled = true;
+		notificationSend(
+			conn,
+			"ssh_pass_reset",
+			"error",
+			`Failed to reset the SSH password for ${setup.ssh_user}`,
+			10,
+		);
+	};
+	child.on("error", onFailure);
+	child.stdin.on("error", () => {});
+	child.on("close", (code) => {
+		if (settled) return;
+		if (code !== 0) {
+			onFailure();
 			return;
 		}
+		settled = true;
 		getSshUserHash((hash: string) => {
 			const config = getConfig();
 			config.ssh_pass = password;
@@ -152,4 +172,5 @@ export function resetSshPassword(conn: WebSocket) {
 			getSshStatus();
 		});
 	});
+	child.stdin.end(`${password}\n${password}\n`);
 }

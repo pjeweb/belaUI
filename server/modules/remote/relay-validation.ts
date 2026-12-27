@@ -65,17 +65,23 @@ export type ValidateRemoteRelaysMessage = {
 	};
 };
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function validateRemoteRelays(
 	msg: ValidateRemoteRelaysMessage["relays"],
 ) {
 	try {
+		if (!isPlainRecord(msg) || !isPlainRecord(msg.servers)) return undefined;
+
 		const out: RelayCache = {
 			servers: Object.create(null),
 			accounts: Object.create(null),
 		};
-		for (const r_id in msg.servers) {
+		for (const r_id of Object.keys(msg.servers)) {
 			const r = msg.servers[r_id];
-			if (!r) continue;
+			if (!isPlainRecord(r)) continue;
 
 			if (
 				r.type !== "srtla" ||
@@ -103,13 +109,19 @@ export function validateRemoteRelays(
 			if (probePort) out.servers[r_id].bcrp_port = probePort;
 		}
 
-		for (const a_id in msg.accounts) {
-			const a = msg.accounts[a_id];
-			if (!a || typeof a.name !== "string" || typeof a.ingest_key !== "string")
-				continue;
+		if (isPlainRecord(msg.accounts)) {
+			for (const a_id of Object.keys(msg.accounts)) {
+				const a = msg.accounts[a_id];
+				if (
+					!isPlainRecord(a) ||
+					typeof a.name !== "string" ||
+					typeof a.ingest_key !== "string"
+				)
+					continue;
 
-			out.accounts[a_id] = { name: a.name, ingest_key: a.ingest_key };
-			if (a.disabled) out.accounts[a_id].disabled = true;
+				out.accounts[a_id] = { name: a.name, ingest_key: a.ingest_key };
+				if (a.disabled) out.accounts[a_id].disabled = true;
+			}
 		}
 
 		if (msg.bcrp_key !== undefined) {

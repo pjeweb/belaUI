@@ -25,9 +25,24 @@ const GSM_OPERATORS_CACHE_FILE = "gsm_operator_cache.json";
 type OperatorId = string;
 type OperatorName = string;
 
-let gsmOperatorsCache: Record<OperatorId, OperatorName> = {};
+export function parseGsmOperatorsCache(
+	raw: string,
+): Record<OperatorId, OperatorName> {
+	const cache: Record<OperatorId, OperatorName> = Object.create(null);
+	const parsed: unknown = JSON.parse(raw);
+	if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+		for (const [id, name] of Object.entries(parsed)) {
+			if (typeof name === "string") {
+				cache[id] = name;
+			}
+		}
+	}
+	return cache;
+}
+
+let gsmOperatorsCache: Record<OperatorId, OperatorName> = Object.create(null);
 try {
-	gsmOperatorsCache = JSON.parse(
+	gsmOperatorsCache = parseGsmOperatorsCache(
 		fs.readFileSync(GSM_OPERATORS_CACHE_FILE, "utf8"),
 	);
 } catch (err) {
@@ -51,7 +66,7 @@ async function writeGsmOperatorsCache() {
 }
 
 export async function setGsmOperatorName(id: OperatorId, name: OperatorName) {
-	const cachedOperator = gsmOperatorsCache[id];
+	const cachedOperator = getGsmOperatorName(id);
 
 	if (!cachedOperator || cachedOperator !== name) {
 		gsmOperatorsCache[id] = name;
@@ -60,5 +75,6 @@ export async function setGsmOperatorName(id: OperatorId, name: OperatorName) {
 }
 
 export function getGsmOperatorName(id: OperatorId): OperatorName | undefined {
+	if (!Object.hasOwn(gsmOperatorsCache, id)) return undefined;
 	return gsmOperatorsCache[id];
 }

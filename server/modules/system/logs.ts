@@ -15,7 +15,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 
 import type WebSocket from "ws";
 
@@ -26,22 +26,24 @@ import { buildMsg, getSocketSenderId } from "../ui/websocket-server.ts";
 
 export function getLog(conn: WebSocket, service?: string) {
 	const senderId = getSocketSenderId(conn);
-	let cmd = "journalctl -b";
-	let name = "belabox_system_log.txt";
+	const args = service ? ["-b", "-u", service] : ["-b"];
+	const name = service
+		? `${service.replace("belaUI", "belabox")}_log.txt`
+		: "belabox_system_log.txt";
 
-	if (service) {
-		cmd += ` -u ${service}`;
-		name = `${service.replace("belaUI", "belabox")}_log.txt`;
-	}
+	execFile(
+		"journalctl",
+		args,
+		{ maxBuffer: 10 * 1024 * 1024 },
+		(err, stdout) => {
+			if (err) {
+				const msg = `Failed to fetch the log: ${err}`;
+				notificationSend(conn, "log_error", "error", msg, 10);
+				logger.error(msg);
+				return;
+			}
 
-	exec(cmd, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout) => {
-		if (err) {
-			const msg = `Failed to fetch the log: ${err}`;
-			notificationSend(conn, "log_error", "error", msg, 10);
-			logger.error(msg);
-			return;
-		}
-
-		conn.send(buildMsg("log", { name, contents: stdout }, senderId));
-	});
+			conn.send(buildMsg("log", { name, contents: stdout }, senderId));
+		},
+	);
 }

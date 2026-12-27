@@ -26,6 +26,7 @@ import { extractMessage } from "../../helpers/types.ts";
 
 import {
 	type ConnectionUUID,
+	nmConnGetFields,
 	nmConnSetFields,
 	nmDisconnect,
 } from "../network/network-manager.ts";
@@ -33,6 +34,11 @@ import {
 import { setGsmOperatorName } from "./gsm-operators-cache.ts";
 import { mmSetNetworkTypes } from "./mmcli.ts";
 import { modemNetworkScan } from "./modem-network-scan.ts";
+import {
+	isNmConnectionActive,
+	modemNmConfigChanged,
+	shouldDisconnectModemOnSave,
+} from "./modem-reconnect.ts";
 import { broadcastModems } from "./modem-status.ts";
 import { sanitizeModemConfigForNetworkManager } from "./modem-update-loop.ts";
 import { getModem, type ModemConfig } from "./modems-state.ts";
@@ -115,7 +121,12 @@ async function handleModemConfig(
 	}
 
 	// Ensure the selected network type is supported
-	const networkType = modem.network_type.supported[msg.network_type];
+	const networkType = Object.hasOwn(
+		modem.network_type.supported,
+		msg.network_type,
+	)
+		? modem.network_type.supported[msg.network_type]
+		: undefined;
 	if (!networkType) {
 		logger.error(
 			`Received invalid network type ${msg.network_type} for modem ${msg.device}`,
@@ -124,11 +135,18 @@ async function handleModemConfig(
 	}
 
 	// Only allow automatic network selection, the network previously saved, or a network included in the scan results
+	const availableNetwork =
+		msg.network &&
+		msg.network !== "" &&
+		modem.available_networks &&
+		Object.hasOwn(modem.available_networks, msg.network)
+			? modem.available_networks[msg.network]
+			: undefined;
 	if (
 		msg.network &&
 		msg.network !== "" &&
 		msg.network !== modem.config.network &&
-		(!modem.available_networks || !modem.available_networks[msg.network])
+		!availableNetwork
 	) {
 		logger.warn(
 			`Received unavailable network ${msg.network} for modem ${msg.device}`,
@@ -137,16 +155,12 @@ async function handleModemConfig(
 	}
 
 	// If a new network is selected, write it to the GSM operators cache
-	const newNetwork =
-		msg.network &&
-		msg.network !== "" &&
-		modem.available_networks &&
-		modem.available_networks[msg.network];
-	if (newNetwork) {
-		setGsmOperatorName(msg.network, newNetwork.name);
+	if (availableNetwork) {
+		setGsmOperatorName(msg.network, availableNetwork.name);
 	}
 
 	// Temporary config that we'll attempt to write
+	const previousConfig: ModemConfig = { ...modem.config };
 	const updatedConfig: ModemConfig = {
 		autoconfig: msg.autoconfig,
 		apn: msg.apn,
@@ -155,32 +169,58 @@ async function handleModemConfig(
 		roaming: msg.roaming,
 		network: msg.network,
 	};
-	const result = await updateModemConnection(connUuid, updatedConfig);
-	if (result) {
-		// This preserves the 'conn' UUID value
-		Object.assign(modem.config, updatedConfig);
-	} else {
-		logger.error(
-			`Failed to update NM connection ${modem.config.conn} for modem ${msg.device} to:`,
-		);
-		logger.debug("Failed modem config update", updatedConfig);
-	}
+	const nmConfigChanged = modemNmConfigChanged(previousConfig, updatedConfig);
+	const networkTypeChanged = msg.network_type !== modem.network_type.active;
 
-	// Bring the connection down to reload the settings, and set the network types, if needed
-	modem.inhibit = true;
-	await nmDisconnect(connUuid);
-
-	if (msg.network_type !== modem.network_type.active) {
-		const result = await mmSetNetworkTypes(
-			msg.device,
-			networkType.allowed,
-			networkType.preferred,
-		);
+	let nmConfigApplied = false;
+	if (nmConfigChanged) {
+		const result = await updateModemConnection(connUuid, updatedConfig);
 		if (result) {
-			modem.network_type.active = msg.network_type;
+			// This preserves the 'conn' UUID value
+			Object.assign(modem.config, updatedConfig);
+			nmConfigApplied = true;
+		} else {
+			logger.error(
+				`Failed to update NM connection ${modem.config.conn} for modem ${msg.device} to:`,
+			);
+			logger.debug("Failed modem config update", updatedConfig);
 		}
 	}
-	modem.inhibit = undefined;
+
+	// Only disconnect when NetworkManager holds the profile and effective settings changed
+	const connectionActive =
+		nmConfigApplied || networkTypeChanged
+			? isNmConnectionActive(
+					await nmConnGetFields(connUuid, ["GENERAL.STATE"] as const),
+				)
+			: false;
+	const shouldDisconnect = shouldDisconnectModemOnSave({
+		nmConfigChanged: nmConfigApplied,
+		networkTypeChanged,
+		connectionActive,
+	});
+
+	if (shouldDisconnect || networkTypeChanged) {
+		modem.inhibit = true;
+		try {
+			if (shouldDisconnect) {
+				await nmDisconnect(connUuid);
+			}
+
+			if (networkTypeChanged) {
+				const result = await mmSetNetworkTypes(
+					msg.device,
+					networkType.allowed,
+					networkType.preferred,
+				);
+				if (result) {
+					modem.network_type.active = msg.network_type;
+				}
+			}
+		} finally {
+			modem.inhibit = undefined;
+		}
+	}
 
 	// Send the updated settings to the clients
 	broadcastModems({ [msg.device]: true });
