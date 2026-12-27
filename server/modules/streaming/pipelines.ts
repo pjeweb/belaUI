@@ -94,7 +94,7 @@ export function initPipelines() {
 }
 
 export function searchPipelines(id: string) {
-	if (pipelines[id]) return pipelines[id];
+	if (Object.hasOwn(pipelines, id)) return pipelines[id] ?? null;
 	return null;
 }
 
