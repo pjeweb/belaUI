@@ -191,8 +191,9 @@ function checkForSoftwareUpdates(
 
 		aptGetUpdating = false;
 
-		if (stderr.length) {
-			errOrStderr = true;
+		// apt-get can also exit with an error without printing anything
+		if (err || stderr.length) {
+			if (stderr.length) errOrStderr = true;
 			aptGetUpdateFailures++;
 			queueUpdateGw();
 		} else {
@@ -238,7 +239,7 @@ export function periodicCheckForSoftwareUpdates() {
 		if (err !== null) {
 			// try after 10s for the first ~2 minutes
 			if (failures < 12) {
-				delay = 10;
+				delay = 10 * 1000;
 				// back off to a minute delay
 			} else {
 				delay = oneMinute;
