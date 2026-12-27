@@ -1,15 +1,18 @@
 {
 	"name": "@belaui/root",
 	"type": "module",
-	"workspaces": ["server", "ui"],
+	"workspaces": [
+		"server",
+		"ui"
+	],
 	"dependencies": {},
 	"devDependencies": {
-		"@types/bun": "^1.2.4",
-		"globals": "^15.15.0",
-		"npm-run-all2": "^7.0.2",
-		"typescript": "^5.8.2",
-		"@biomejs/biome": "1.9.4",
-		"linkedom": "0.18.12"
+		"@types/bun": "^1.5.0",
+		"globals": "^17.15.1",
+		"npm-run-all2": "^9.1.0",
+		"typescript": "^5.9.3",
+		"@biomejs/biome": "2.6.12",
+		"linkedom": "0.18.15"
 	},
 	"scripts": {
 		"check": "bun run check:types && bun run test && bun run check:biome",
@@ -25,6 +28,9 @@
 		"test": "bun test server/tests ui/tests && bun run test:order",
 		"test:order": "bun test ./server/tests/streamloop.test.ts ./server/tests/boot-autostart.test.ts && bun test ./server/tests/boot-autostart.test.ts ./server/tests/streamloop.test.ts"
 	},
-	"trustedDependencies": ["@biomejs/biome", "esbuild"],
-	"packageManager": "bun@1.2.3"
+	"trustedDependencies": [
+		"@biomejs/biome",
+		"esbuild"
+	],
+	"packageManager": "bun@1.5.0"
 }

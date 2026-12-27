@@ -1,5 +1,5 @@
 import winston from "winston";
-import { REDACTED, isSensitiveKey, redactSecrets } from "./redact.ts";
+import { isSensitiveKey, REDACTED, redactSecrets } from "./redact.ts";
 
 const preservedLogKeys = new Set(["level", "message", "timestamp", "ms"]);
 const splatSymbol = Symbol.for("splat");

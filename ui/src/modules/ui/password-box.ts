@@ -16,7 +16,7 @@
 */
 
 export function showHidePassword() {
-	// @ts-ignore
+	// @ts-expect-error
 	const targetElement = this as HTMLElement;
 
 	const inputField = $(targetElement).parents(".input-group").find("input");

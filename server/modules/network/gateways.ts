@@ -16,9 +16,8 @@
 */
 
 import { execP } from "../../helpers/exec.ts";
-import { getms } from "../../helpers/time.ts";
-
 import { logger } from "../../helpers/logger.ts";
+import { getms } from "../../helpers/time.ts";
 import {
 	notificationBroadcast,
 	notificationRemove,

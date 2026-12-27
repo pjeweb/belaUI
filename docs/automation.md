@@ -10,7 +10,7 @@ The **Checks** workflow runs for pull requests, pushes to `main`/`override`, and
 
 - **Workflow security:** pinned actionlint and pedantic zizmor validate GitHub Actions and Dependabot configuration. Zizmor emits annotations without needing security-event write permissions, including on fork PRs. One documented compatibility exception retains local reusable-workflow syntax understood by actionlint 1.7.12.
 - **Lint and format:** the pinned Biome configuration checks source, formatting and the upstream tracker script.
-- **TypeScript:** `tsc` checks the server, actual UI application and Vite configuration through Bun 1.2.3 scripts.
+- **TypeScript:** `tsc` checks the server, actual UI application and Vite configuration through Bun 1.5.0 scripts.
 - **Tests:** device-free regression tests cover streaming, networking, UI state and upstream synchronization.
 - **ARM64 build and package:** after those checks pass, the backend and production UI are assembled as `belaUI.tar.xz`, with `LICENSE` and `SHA256SUMS`. The `belaui-linux-arm64` artifact is retained for fourteen days.
 
@@ -34,4 +34,4 @@ actionlint
 zizmor --offline --persona pedantic .
 ```
 
-Use actionlint 1.7.12 and zizmor 1.31.1 to reproduce the workflow checks. The project pins Bun 1.2.3 and Biome 1.9.4; typechecking remains explicit rather than relying on transpilation.
+Use actionlint 1.7.12 and zizmor 1.33.1 to reproduce the workflow checks. The project pins Bun 1.5.0 and Biome 2.6.12; typechecking remains explicit rather than relying on transpilation.

@@ -25,10 +25,12 @@ import {
 	type ValidateRemoteRelaysMessage,
 	validateRemoteRelays,
 } from "./relay-validation.ts";
+
 export type {
 	RelayCache,
 	ValidateRemoteRelaysMessage,
 } from "./relay-validation.ts";
+
 import { writeTextFile } from "../../helpers/text-files.ts";
 
 import { getConfig, saveConfig } from "../config.ts";

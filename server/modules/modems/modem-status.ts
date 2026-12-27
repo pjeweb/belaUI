@@ -23,11 +23,11 @@ import { broadcastMsg } from "../ui/websocket-server.ts";
 import type { ModemId } from "./mmcli.ts";
 import {
 	type AvailableNetwork,
-	type Modem,
-	type ModemConfig,
 	getAvailableNetworksForModem,
 	getModem,
 	getModemIds,
+	type Modem,
+	type ModemConfig,
 } from "./modems-state.ts";
 
 type ModemsResponseModemStatus = {
@@ -58,8 +58,7 @@ export type ModemsResponseModemFull = ModemsResponseModemBase & {
 };
 
 export type ModemsResponseMessageEntry =
-	| ModemsResponseModemBase
-	| ModemsResponseModemFull;
+	ModemsResponseModemBase | ModemsResponseModemFull;
 
 type ModemsResponseMessage = Record<string, ModemsResponseMessageEntry>;
 

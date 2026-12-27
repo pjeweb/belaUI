@@ -33,7 +33,7 @@ The installer downloads the latest published release. To deploy the current chec
 
 ### Prerequisites
 
-Development and CI use [Bun](https://bun.sh/docs/installation) **1.2.3**, pinned in `package.json` and the workflows.
+Development and CI use [Bun](https://bun.sh/docs/installation) **1.5.0**, pinned in `package.json` and the workflows.
 
 ### Install dependencies
 
