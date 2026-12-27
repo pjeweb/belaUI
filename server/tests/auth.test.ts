@@ -7,6 +7,7 @@ import {
 	setPasswordHash,
 	tryAuth,
 } from "../modules/ui/auth.ts";
+import { setSocketSenderId } from "../modules/ui/websocket-server.ts";
 
 function fakeSocket() {
 	const sent: Array<string> = [];
@@ -52,6 +53,30 @@ test("malformed auth messages are rejected without throwing", async () => {
 		await tryAuth(conn, msg as never);
 		expect(isAuthedSocket(conn)).toBe(false);
 		expect(authReply(sent)).toEqual({ success: false });
+	}
+});
+
+test("a wrong password is reported to local and relayed clients", async () => {
+	setPasswordHash(
+		Bun.password.hashSync("correct horse battery", {
+			algorithm: "bcrypt",
+			cost: 4,
+		}),
+	);
+
+	for (const senderId of [undefined, "relayed-client"]) {
+		const { conn, sent } = fakeSocket();
+		if (senderId) setSocketSenderId(conn, senderId);
+		await tryAuth(conn, { password: "wrong", persistent_token: false });
+		expect(isAuthedSocket(conn)).toBe(false);
+		expect(sent).toHaveLength(1);
+		const reply = JSON.parse(sent[0] ?? "{}");
+		expect(reply.id).toBe(senderId);
+		expect(reply.notification.show[0]).toMatchObject({
+			name: "auth",
+			type: "error",
+			msg: "Invalid password",
+		});
 	}
 });
 
