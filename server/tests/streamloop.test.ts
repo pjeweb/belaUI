@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 test("streamloop integration suite passes in isolation", async () => {
 	const suite = fileURLToPath(
-		new URL("../tests-isolated/streamloop.test.ts", import.meta.url),
+		new URL("../isolated-tests/streamloop.test.ts", import.meta.url),
 	);
 	const child = Bun.spawn([process.execPath, "test", suite], {
 		stdout: "pipe",
