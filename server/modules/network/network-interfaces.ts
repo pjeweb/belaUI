@@ -17,15 +17,12 @@
 
 /* Network interface list */
 import { exec } from "node:child_process";
-
+import { EventEmitter } from "node:events";
 import type WebSocket from "ws";
-
-import { getms } from "../../helpers/time.ts";
 
 import { logger } from "../../helpers/logger.ts";
 import { ACTIVE_TO } from "../../helpers/shared.ts";
-
-import { EventEmitter } from "node:events";
+import { getms } from "../../helpers/time.ts";
 import {
 	notificationBroadcast,
 	notificationRemove,
@@ -40,6 +37,7 @@ import {
 import { wifiUpdateDevices } from "../wifi/wifi-interfaces.ts";
 
 import { InterfaceState, type NetworkInterface } from "./interface-state.ts";
+
 export type { NetworkInterface } from "./interface-state.ts";
 
 export type NetworkInterfaceMessage = {
@@ -51,7 +49,9 @@ export type NetworkInterfaceMessage = {
 };
 
 import { NETIF_ERR_DUPIPV4, NETIF_ERR_HOTSPOT } from "./interface-addresses.ts";
+
 export { NETIF_ERR_DUPIPV4, NETIF_ERR_HOTSPOT } from "./interface-addresses.ts";
+
 import { isIgnoredInterfaceName } from "./interface-filter.ts";
 
 const interfaceState = new InterfaceState();

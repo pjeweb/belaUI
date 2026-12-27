@@ -1,13 +1,17 @@
 {
 	"files": {
-		"ignore": [
-			"ui/node_modules/**/*",
-			"ui/vendor/**/*",
-			"ui/dist/**/*",
-			"config.json",
-			"gsm_operator_cache.json"
+		"includes": [
+			"**/server/**/*",
+			"**/ui/**/*",
+			"**/*.json",
+			"**/.github/scripts/**/*",
+			"!**/ui/node_modules/**/*",
+			"!**/ui/vendor/**/*",
+			"!**/ui/dist/**/*",
+			"!**/ui/public/**/*",
+			"!**/config.json",
+			"!**/gsm_operator_cache.json"
 		],
-		"include": ["server/**/*", "ui/**/*", "*.json", ".github/scripts/**/*"],
 		"ignoreUnknown": true
 	}
 }

@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import {
 	BcrptMonitor,
+	buildProbeTargets,
 	type ProbeIO,
 	type ProbeState,
-	buildProbeTargets,
 	parseProbeStats,
 } from "../modules/network/bcrpt-client.ts";
 import { validateRemoteRelays } from "../modules/remote/relay-validation.ts";

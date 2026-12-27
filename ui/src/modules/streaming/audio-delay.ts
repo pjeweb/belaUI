@@ -16,6 +16,7 @@
 */
 
 import { initSliderLock, resetSliderAutolock } from "../ui/local-settings.ts";
+
 function showDelay(value: number) {
 	const element = document.getElementById(
 		"delayValue",

@@ -41,7 +41,7 @@ The process supervisor handles synchronous and asynchronous spawn errors and res
 
 ## Validation
 
-Use the pinned Bun 1.2.3 toolchain:
+Use the pinned Bun 1.5.0 toolchain:
 
 ```sh
 bun install --frozen-lockfile
