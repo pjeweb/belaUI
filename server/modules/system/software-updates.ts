@@ -213,6 +213,8 @@ let nextCheckForSoftwareUpdates = getms();
 let nextCheckForSoftwareUpdatesTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function periodicCheckForSoftwareUpdates() {
+	if (!setup.apt_update_enabled) return;
+
 	if (nextCheckForSoftwareUpdatesTimer) {
 		clearTimeout(nextCheckForSoftwareUpdatesTimer);
 		nextCheckForSoftwareUpdatesTimer = undefined;
