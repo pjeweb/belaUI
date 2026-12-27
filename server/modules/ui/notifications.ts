@@ -120,10 +120,10 @@ export function notificationSend(
 		show: [buildNotificationMsg(notification, duration)],
 	};
 	if (conn) {
-		const senderId = getSocketSenderId(conn);
-		if (senderId) {
-			conn.send(buildMsg("notification", notificationMsg, senderId));
-		}
+		// Only clients behind the remote relay have a sender id
+		conn.send(
+			buildMsg("notification", notificationMsg, getSocketSenderId(conn)),
+		);
 	} else {
 		broadcastMsg("notification", notificationMsg, 0, authedOnly);
 	}
