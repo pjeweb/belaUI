@@ -45,6 +45,10 @@ bun install --frozen-lockfile
 
 Run typechecks, device-free regression tests and formatting/lint checks with `bun run check`. This checks the UI application and Vite configuration directly rather than only the empty project-reference config.
 
+### WebSocket protocol
+
+The browser UI and the remote relay connection use a JSON WebSocket protocol. See [docs/websocket-protocol.md](docs/websocket-protocol.md) for the message types, authentication flow and payload shapes.
+
 ### Run locally on dev machine
 
 Local development is not really supported. Ideally you have a BELABOX to test changes. Build for production (see below) and deploy with the deploy script (see above).
