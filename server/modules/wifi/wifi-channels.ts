@@ -26,7 +26,7 @@ export const wifiChannels = {
 } as const;
 
 export const isWifiChannelName = (channel: string): channel is WifiChannel =>
-	channel in wifiChannels;
+	Object.hasOwn(wifiChannels, channel);
 
 export function getWifiChannelMap(channelNames: Array<string>) {
 	const map: Record<string, { name: string }> = {};

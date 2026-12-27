@@ -43,15 +43,25 @@ const AUTH_TOKENS_FILE = "auth_tokens.json";
 const BCRYPT_ROUNDS = 10;
 
 /* tempTokens stores temporary login tokens in memory */
-const tempTokens: Record<string, true> = {};
+const tempTokens = new Set<string>();
 
 /* persistentTokens stores login tokens to the disc */
-let persistentTokens: Record<string, true>;
-try {
-	persistentTokens = JSON.parse(fs.readFileSync(AUTH_TOKENS_FILE, "utf8"));
-} catch (err) {
-	persistentTokens = {};
+function loadPersistentTokens() {
+	const tokens = new Set<string>();
+	try {
+		const stored: unknown = JSON.parse(
+			fs.readFileSync(AUTH_TOKENS_FILE, "utf8"),
+		);
+		if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+			for (const [token, valid] of Object.entries(stored)) {
+				if (valid === true) tokens.add(token);
+			}
+		}
+	} catch (err) {}
+	return tokens;
 }
+
+const persistentTokens = loadPersistentTokens();
 
 let passwordHash: string | undefined;
 
@@ -67,7 +77,11 @@ const authTokens = new WeakMap<WebSocket, string>();
 const authedSockets = new WeakSet<WebSocket>();
 
 function savePersistentTokens() {
-	fs.writeFileSync(AUTH_TOKENS_FILE, JSON.stringify(persistentTokens));
+	const stored: Record<string, true> = Object.create(null);
+	for (const token of persistentTokens) {
+		stored[token] = true;
+	}
+	fs.writeFileSync(AUTH_TOKENS_FILE, JSON.stringify(stored));
 }
 
 export function isAuthedSocket(conn: WebSocket) {
@@ -113,10 +127,10 @@ export function setPassword(
 function genAuthToken(isPersistent: boolean) {
 	const token = crypto.randomBytes(32).toString("base64");
 	if (isPersistent) {
-		persistentTokens[token] = true;
+		persistentTokens.add(token);
 		savePersistentTokens();
 	} else {
-		tempTokens[token] = true;
+		tempTokens.add(token);
 	}
 	return token;
 }
@@ -137,6 +151,11 @@ export async function tryAuth(conn: WebSocket, msg: AuthMessage["auth"]) {
 		return;
 	}
 
+	if (!msg || typeof msg !== "object") {
+		conn.send(buildMsg("auth", { success: false }));
+		return;
+	}
+
 	if (typeof msg.password === "string") {
 		try {
 			const match = await Bun.password.verify(
@@ -145,7 +164,7 @@ export async function tryAuth(conn: WebSocket, msg: AuthMessage["auth"]) {
 				"bcrypt",
 			);
 			if (match) {
-				const token = genAuthToken(msg.persistent_token);
+				const token = genAuthToken(msg.persistent_token === true);
 				authTokens.set(conn, token);
 				connAuth(conn, token);
 				return;
@@ -154,21 +173,22 @@ export async function tryAuth(conn: WebSocket, msg: AuthMessage["auth"]) {
 
 		notificationSend(conn, "auth", "error", "Invalid password");
 	} else if (typeof msg.token === "string") {
-		if (tempTokens[msg.token] || persistentTokens[msg.token]) {
+		if (tempTokens.has(msg.token) || persistentTokens.has(msg.token)) {
 			connAuth(conn);
 			authTokens.set(conn, msg.token);
 		} else {
 			conn.send(buildMsg("auth", { success: false }));
 		}
+	} else {
+		conn.send(buildMsg("auth", { success: false }));
 	}
 }
 
 export function handleLogout(conn: WebSocket) {
 	const token = authTokens.get(conn);
 	if (token) {
-		delete tempTokens[token];
-		if (persistentTokens[token]) {
-			delete persistentTokens[token];
+		tempTokens.delete(token);
+		if (persistentTokens.delete(token)) {
 			savePersistentTokens();
 		}
 	}
