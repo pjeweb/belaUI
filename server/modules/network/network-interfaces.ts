@@ -58,6 +58,7 @@ export type NetworkInterfaceMessage = {
 
 import { NETIF_ERR_DUPIPV4, NETIF_ERR_HOTSPOT } from "./interface-addresses.ts";
 export { NETIF_ERR_DUPIPV4, NETIF_ERR_HOTSPOT } from "./interface-addresses.ts";
+import { isIgnoredInterfaceName } from "./interface-filter.ts";
 
 let netif: Record<string, NetworkInterface> = {};
 
@@ -102,8 +103,7 @@ function updateNetif() {
 			try {
 				const name = int.split(":")[0] ?? "";
 
-				if (name === "lo" || name.match("^docker") || name.match("^l4tbr"))
-					continue;
+				if (isIgnoredInterfaceName(name)) continue;
 
 				const inetAddrMatch = int.match(/inet (\d+\.\d+\.\d+\.\d+)/);
 				const inetAddr = inetAddrMatch?.[1];
