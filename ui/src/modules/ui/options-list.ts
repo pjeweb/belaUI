@@ -38,7 +38,7 @@ export function reconcileOptions(
 			const entry =
 				entries.get(id) ?? select.ownerDocument.createElement("option");
 			entry.dataset.optionId = id;
-			if (entry.value !== value) entry.value = value;
+			if (entry.getAttribute("value") !== value) entry.value = value;
 			if (entry.textContent !== option.name) entry.textContent = option.name;
 			if (entry.disabled !== Boolean(option.disabled))
 				entry.disabled = Boolean(option.disabled);

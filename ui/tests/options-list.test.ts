@@ -42,6 +42,18 @@ test("option reconciliation handles reorder, removal, disable and punctuation in
 	expect(element.querySelector('[value="gone"]')).toBeNull();
 });
 
+test("an empty option key keeps an explicit empty value", () => {
+	const element = select();
+	reconcileOptions(
+		element,
+		[{ "": { name: "Automatic (selected)" }, "26201": { name: "Example" } }],
+		"",
+	);
+	const automatic = element.querySelector('option[value=""]');
+	expect(automatic?.textContent).toBe("Automatic (selected)");
+	expect(element.value).toBe("");
+});
+
 const relays = {
 	servers: { cloud: { name: "Cloud", default: true } },
 	accounts: { account: { name: "Account" } },
